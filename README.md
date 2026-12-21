@@ -1,1 +1,3 @@
 # universo
+
+Aplicativo estático.
