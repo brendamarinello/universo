@@ -11,7 +11,7 @@ const names = items => list(items.map(i => low(i.label)));
 const clip = (s, n = 160) => s.length > n ? s.slice(0, n).trim() + '…' : s;
 
 /* itens padrão + os acrescentados por ela */
-const custom = k => G('custom.' + k, []).map(c => ({ icon: '✦', tags: [], desc: 'Um valor que você acrescentou, com o sentido que tiver para você.', ...c, own: true }));
+const custom = k => G('custom.' + k, []).map(c => ({ icon: '', tags: [], desc: 'Um valor que você acrescentou, com o sentido que tiver para você.', ...c, own: true }));
 const ITEMS = {
   int: () => [...INTERESTS, ...custom('int')], id: () => [...PARTS, ...custom('id')], val: () => [...VALUES, ...custom('val')],
   ch: () => [...SITS, ...custom('ch')], en: () => [...ENERGY, ...custom('en')], dif: () => [...DIFFS, ...custom('dif')]

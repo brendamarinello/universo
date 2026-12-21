@@ -15,7 +15,7 @@ V_.interesses = ([step]) => {
     ${INT_GROUPS.map(([s, t, c]) => { const l = withStatus('int', s); return l.length ? `<div class="card ${c} stack"><h3>${t}</h3>${chipsOf(l, c)}</div>` : ''; }).join('')}</section>`;
   const i = Math.min(Math.max(+step || 0, 0), pages - 1);
   return head('interesses', 'Uma atividade por vez. Posso pular, voltar ou mudar de ideia.') + tabs('interesses', '', [['', 'Cartões'], ['descobertas', 'Minhas descobertas']]) +
-    `<section class="stack">${items.slice(i * size, i * size + size).map(it => `<div class="qcard"><div class="row between" style="flex-wrap:nowrap;margin-bottom:10px"><h3><span aria-hidden="true">${it.icon}</span> ${esc(it.label)}</h3>${it.own ? `<button class="link" data-act="del" data-kind="int" data-id="${it.id}">Remover</button>` : ''}</div>${single('int.' + it.id, INT_OPTS)}</div>`).join('')}
+    `<section class="stack">${items.slice(i * size, i * size + size).map(it => `<div class="qcard"><div class="row between" style="flex-wrap:nowrap;margin-bottom:10px"><h3>${esc(it.label)}</h3>${it.own ? `<button class="link" data-act="del" data-kind="int" data-id="${it.id}">Remover</button>` : ''}</div>${single('int.' + it.id, INT_OPTS)}</div>`).join('')}
     ${pager('interesses', i, pages, j => items.slice(j * size, j * size + size).some(it => G('int.' + it.id)), 'interesses/descobertas')}${adder('int', 'Outra atividade que me interessa')}</section>`;
 };
 
@@ -101,7 +101,7 @@ V_.energia = ([step, q]) => {
   if (view === 'perguntas') return h + questions('energia/perguntas', 'enq', q, 'energia/descobertas');
   if (view === 'descobertas') return h + `<section class="stack">${energyPanel() || early()}${energyTexts().map(t => `<p class="note">${esc(t)}</p>`).join('')}${answerCards('enq', 'energia/perguntas')}</section>`;
   const i = Math.min(Math.max(+step || 0, 0), pages - 1);
-  return h + `<section class="stack">${items.slice(i * size, i * size + size).map(it => `<div class="qcard"><div class="row between" style="flex-wrap:nowrap;margin-bottom:10px"><h3><span aria-hidden="true">${it.icon}</span> ${esc(it.label)}</h3>${it.own ? `<button class="link" data-act="del" data-kind="en" data-id="${it.id}">Remover</button>` : ''}</div>${single('en.' + it.id, EN_OPTS)}</div>`).join('')}
+  return h + `<section class="stack">${items.slice(i * size, i * size + size).map(it => `<div class="qcard"><div class="row between" style="flex-wrap:nowrap;margin-bottom:10px"><h3>${esc(it.label)}</h3>${it.own ? `<button class="link" data-act="del" data-kind="en" data-id="${it.id}">Remover</button>` : ''}</div>${single('en.' + it.id, EN_OPTS)}</div>`).join('')}
     ${pager('energia', i, pages, j => items.slice(j * size, j * size + size).some(it => G('en.' + it.id)), 'energia/descobertas', 'Ver meu painel')}${adder('en', 'Outra atividade')}</section>`;
 };
 function energyPanel() {
@@ -112,11 +112,11 @@ function energyPanel() {
 
 V_.pudesse = ([id]) => {
   const c = CARDS.find(x => x[0] === id);
-  if (c) return head('pudesse', 'Imaginar não é prometer.') + `<section class="stack"><div class="qcard stack"><p class="icon-big">${c[2]}</p><h3>${c[1]}</h3><label class="q" for="f-pod.${c[0]}">${c[3]}</label><textarea id="f-pod.${c[0]}" data-k="pod.${c[0]}">${esc(G('pod.' + c[0], ''))}</textarea>${toggle(`pod.${c[0]}.ns`, 'Ainda não sei', 'many soft')}</div><div class="row between"><button class="btn ghost" data-go="pudesse">← Outros cartões</button><button class="btn primary" data-go="pudesse/painel">Ver meu painel</button></div></section>`;
+  if (c) return head('pudesse', 'Imaginar não é prometer.') + `<section class="stack"><div class="qcard stack"><h3>${c[1]}</h3><label class="q" for="f-pod.${c[0]}">${c[3]}</label><textarea id="f-pod.${c[0]}" data-k="pod.${c[0]}">${esc(G('pod.' + c[0], ''))}</textarea>${toggle(`pod.${c[0]}.ns`, 'Ainda não sei', 'many soft')}</div><div class="row between"><button class="btn ghost" data-go="pudesse">← Outros cartões</button><button class="btn primary" data-go="pudesse/painel">Ver meu painel</button></div></section>`;
   const view = id === 'painel';
   let h = head('pudesse', 'Abro só os cartões que quiser. Nada aqui vira tarefa.') + tabs('pudesse', view ? 'painel' : '', [['', 'Cartões'], ['painel', 'Painel de possibilidades']]);
-  if (view) return h + `<section class="stack">${cardAnswers().length ? `<div class="grid wide">${cardAnswers().map(x => `<article class="card gold stack"><h3>${x.icon} ${x.title}</h3><p class="quote">${esc(x.a || 'Ainda não sei.')}</p><button class="link" data-go="pudesse/${x.id}">Rever ou editar</button></article>`).join('')}</div>` : early()}</section>`;
-  return h + `<section class="grid">${CARDS.map(x => `<button class="card tile ${txt('pod.' + x[0]) ? 'gold' : ''}" data-go="pudesse/${x[0]}"><span class="ic">${x[2]}</span><strong>${x[1]}</strong></button>`).join('')}</section>`;
+  if (view) return h + `<section class="stack">${cardAnswers().length ? `<div class="grid wide">${cardAnswers().map(x => `<article class="card gold stack"><h3>${x.title}</h3><p class="quote">${esc(x.a || 'Ainda não sei.')}</p><button class="link" data-go="pudesse/${x.id}">Rever ou editar</button></article>`).join('')}</div>` : early()}</section>`;
+  return h + `<section class="grid">${CARDS.map(x => `<button class="card tile ${txt('pod.' + x[0]) ? 'gold' : ''}" data-go="pudesse/${x[0]}"><strong>${x[1]}</strong><span class="small muted">Abrir cartão</span></button>`).join('')}</section>`;
 };
 
 const simple = (mod, prefix, intro) => ([step]) => {

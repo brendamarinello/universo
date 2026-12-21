@@ -191,3 +191,5 @@ summary:focus{outline:none}summary:focus-visible{outline:3px solid var(--gold)}
 .hero h2{max-width:9ch;position:relative}
 .hero .orb{right:-28px;top:-28px;width:130px;height:130px;opacity:.7}
 button{-webkit-tap-highlight-color:transparent}
+
+.mod .ic svg{width:22px;height:22px}.mod .ic.c-blue{color:var(--blue2)}.mod .ic.c-gold{color:var(--gold)}.mod .ic.c-teal{color:var(--teal)}.mod .ic.c-coral{color:var(--coral)}
