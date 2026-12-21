@@ -33,24 +33,36 @@ function portrait() {
   return S;
 }
 
-const blockHtml = b => b.t === 'chips' ? `<div><p class="small">${b.title}</p><div class="chips">${b.items.map(i => `<span class="chip ${b.color}">${esc(i)}</span>`).join('')}</div></div>`
-  : b.t === 'qa' ? b.items.map(x => `<div class="li"><p class="small">${esc(x.q)}</p><p class="quote">${esc(x.a)}</p></div>`).join('')
+const blockHtml = b => b.t === 'chips' ? `<div><p class="small" style="margin-bottom:8px">${b.title}</p><div class="tags">${b.items.map(i => `<span class="chip ${b.color}">${esc(i)}</span>`).join('')}</div></div>`
+  : b.t === 'qa' ? b.items.map(x => `<div class="li"><p class="small">${esc(x.q)}</p><p class="quote" style="margin-top:4px">${esc(x.a)}</p></div>`).join('')
   : b.t === 'notes' ? b.items.map(x => `<p class="note">${esc(x)}</p>`).join('')
-  : b.t === 'map' ? identityMap() : b.t === 'stars' ? fullStars() + '<p class="small center"><span class="sw" style="background:#62D9D2"></span>Valores &nbsp; <span class="sw" style="background:#F0B94C"></span>Interesses</p>'
+  : b.t === 'map' || b.t === 'stars' ? ''
   : b.t === 'donuts' ? donuts()
-  : b.items.map(v => `<div><b>${esc(v.label)}</b><div class="small">Importância ${v.imp}</div><div class="bar"><i style="width:${v.imp * 10}%;background:#62D9D2"></i></div><div class="small">Presença ${v.pres}</div><div class="bar"><i style="width:${v.pres * 10}%;background:#F0B94C"></i></div></div>`).join('');
+  : b.items.map(v => `<div><b style="color:#fff">${esc(v.label)}</b><div class="row between small" style="margin-top:6px"><span>Importância</span><b>${v.imp}</b></div><div class="bar"><i style="width:${v.imp * 10}%;background:#62D9D2"></i></div><div class="row between small"><span>Presença atual</span><b>${v.pres}</b></div><div class="bar"><i style="width:${v.pres * 10}%;background:#F0B94C"></i></div></div>`).join('');
 
+const RET_GROUPS = [
+  ['Quem estou descobrindo que sou', ['quem', 'partes']],
+  ['Meus interesses', ['interesses', 'reencontrar', 'curiosidades']],
+  ['Meus valores', ['valores', 'vivo', 'espaco']],
+  ['Minhas escolhas', ['escolhas', 'vontades']],
+  ['Minha energia', ['tempo', 'energia+', 'energia-', 'recursos', 'dificuldades']],
+  ['Meus desejos', ['desejos']],
+  ['Minhas possibilidades', ['explorar']]];
 const RET_Q = [['reconheco', 'Eu me reconheço nesse retrato?'], ['acrescentaria', 'O que acrescentaria?'], ['outra', 'O que gostaria de escrever de outra forma?']];
 V_.retrato = ([view]) => {
-  const secs = portrait().filter(s => s.blocks.length), conns = allConnections(), n = discoveries().length;
-  let h = `<p class="eyebrow">Sempre aberto a mudanças</p><h2>Meu retrato pessoal</h2><p>${n < 8 ? 'Meu retrato está começando a ser construído.' : 'Um retrato do que registrei até aqui, não uma definição de quem sou.'}</p>` + tabs('retrato', view || '', [['', 'Retrato'], ['conexoes', 'Conexões'], ['pdf', 'Exportar PDF']]);
-  if (view === 'conexoes') return h + `<section class="stack"><h3>Conexões que talvez eu ainda não tenha percebido</h3><p class="small">São possibilidades, geradas neste aparelho a partir das suas respostas. Você decide se fazem sentido.</p>${conns.length ? conns.map(c => connectionCard(c, c.stale)).join('') : early('Quando respostas de atividades diferentes conversarem entre si, as conexões aparecem aqui.')}</section>`;
+  const all = portrait(), secs = all.filter(s => s.blocks.some(b => blockHtml(b))), conns = allConnections(), n = discoveries().length, nm = firstName();
+  const head = `<div class="act-head"><p class="eyebrow">Sempre aberto a mudanças</p><h2>Meu retrato pessoal</h2><p>${n < 8 ? `${nm ? nm + ', seu' : 'Seu'} retrato está começando a ser construído. Ele cresce conforme você responde.` : `${nm ? nm + ', este' : 'Este'} é um retrato do que você registrou até aqui. Não é uma definição de quem você é: você pode confirmar, discordar ou completar.`}</p></div>`;
   if (view === 'pdf') { const off = G('ret.pdfoff', []);
     const opts = [...secs.map(s => [s.id, s.title]), ...(conns.length ? [['conexoes', 'Conexões e meus comentários']] : []), ...(RET_Q.some(([k]) => txt('ret.' + k)) ? [['reflexoes', 'Minhas reflexões sobre o retrato']] : [])];
-    return h + `<section class="stack"><p>Escolho o que entra. O arquivo é criado neste aparelho e <b>nada é enviado automaticamente</b>. Se eu quiser, posso compartilhar com minha psicóloga.</p>${opts.length ? `<div class="card">${opts.map(([id, t]) => `<label class="check"><input type="checkbox" data-pdf="${id}" ${off.includes(id) ? '' : 'checked'}> ${esc(t)}</label>`).join('')}</div><button class="btn primary" data-act="pdf">Criar PDF</button><div id="pdfout" class="row" aria-live="polite"></div>` : early('Ainda não há respostas para exportar.')}</section>`; }
-  return h + `<section class="stack">${!secs.length ? early() : secs.map(s => `<div class="card stack"><h3>${s.title}</h3>${s.blocks.map(blockHtml).join('')}</div>`).join('')}
-    <button class="card tile blue" data-go="retrato/conexoes" style="width:100%"><strong>Conexões que talvez eu ainda não tenha percebido</strong><span class="small muted">${conns.length ? 'Há conexões para olhar, confirmar ou corrigir.' : 'Elas aparecem quando houver respostas que as sustentem.'}</span></button>
-    <div class="card teal stack">${RET_Q.map(([k, q]) => area('ret.' + k, q)).join('')}</div></section>`;
+    return `<div class="act-head"><p class="eyebrow">Meu retrato</p><h2>Exportar em PDF</h2><p>Você escolhe o que entra. O arquivo é criado neste aparelho e <b>nada é enviado automaticamente</b>. Se quiser, pode compartilhar com sua psicóloga.</p></div><section class="stack">${opts.length ? `<div class="card">${opts.map(([id, t]) => `<label class="check"><input type="checkbox" data-pdf="${id}" ${off.includes(id) ? '' : 'checked'}> ${esc(t)}</label>`).join('')}</div><button class="btn primary big" data-act="pdf">Criar PDF</button><div id="pdfout" class="row" aria-live="polite"></div>` : early('Ainda não há respostas para exportar.')}</section>`; }
+  const byId = Object.fromEntries(secs.map(s => [s.id, s]));
+  const groups = RET_GROUPS.map(([t, ids]) => ({ t, subs: ids.map(i => byId[i]).filter(Boolean) })).filter(g => g.subs.length);
+  const c = constellation();
+  return head + `<section><p class="sec-title">Minha constelação</p>${c || early('Sua constelação aparece quando você escolher valores, interesses, características ou escrever sobre seus desejos. Cada descoberta vira uma estrela.')}</section>
+    <section><p class="sec-title">Minhas descobertas</p>${groups.length ? groups.map(g => `<details class="rsec"><summary>${esc(g.t)}<span class="count">${g.subs.length === 1 ? '1 parte' : g.subs.length + ' partes'}</span></summary><div class="body">${g.subs.map(s => `<div class="rsub"><h4>${esc(s.title)}</h4><div class="stack" style="margin-top:8px">${s.blocks.map(blockHtml).join('')}</div></div>`).join('')}</div></details>`).join('') : early()}
+    <details class="rsec" ${view === 'conexoes' ? 'open' : ''} id="conexoes"><summary>Conexões que talvez eu ainda não tenha percebido<span class="count">${conns.length || ''}</span></summary><div class="body"><p class="small">São possibilidades, criadas neste aparelho a partir das suas respostas. Você decide se fazem sentido.</p>${conns.length ? conns.map(c => connectionCard(c, c.stale)).join('') : early('Quando respostas de atividades diferentes conversarem entre si, as conexões aparecem aqui.')}</div></details></section>
+    <section class="qcard stack"><h3>E você, o que acha?</h3>${RET_Q.map(([k, q]) => area('ret.' + k, q)).join('')}</section>
+    <section><button class="btn big" data-go="retrato/pdf">Exportar meu retrato em PDF</button></section>`;
 };
 
 /* ---------- PDF (gerado localmente) ---------- */

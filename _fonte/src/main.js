@@ -6,24 +6,34 @@ const PRIVACY = 'Suas respostas ficam salvas neste navegador e dispositivo. Limp
 const URGENT = 'Este aplicativo não é monitorado em tempo real, não é canal de atendimento emergencial e não substitui o acompanhamento psicológico. Em uma urgência, procure um serviço de emergência (SAMU 192) ou o CVV (188).';
 
 const tile = (go, icon, title, sub, cls = '') => `<button class="card tile ${cls}" data-go="${go}"><span class="ic" aria-hidden="true">${icon}</span><span><strong>${title}</strong>${sub ? `<br><span class="small muted">${sub}</span>` : ''}</span></button>`;
-const modTile = m => tile(m, MODULES[m][1], MODULES[m][0], MODULES[m][2], G('meta.touched.' + m) ? 'teal' : '');
+const modTile = m => { const on = G('meta.touched.' + m) || G('meta.visited.' + m);
+  return `<button class="mod" data-go="${m}"><span class="ic" aria-hidden="true">${MODULES[m][1]}</span><span><strong>${MODULES[m][0]}</strong><small>${MODULES[m][2]}</small></span><span class="badge ${G('meta.touched.' + m) ? 'on' : ''}">${G('meta.touched.' + m) ? 'Em andamento' : on ? 'Aberta' : 'Começar'}</span></button>`; };
+const catDone = c => c[3].filter(m => G('meta.touched.' + m)).length;
+const catCard = c => `<button class="cat c-${c[4]}" data-go="cat/${c[0]}"><span class="ico">${IC[c[0]]}</span><span><strong>${c[1]}</strong><small>${c[2]}</small><span class="prog" aria-label="${catDone(c)} de ${c[3].length} atividades iniciadas">${c[3].map((m, i) => `<i class="${i < catDone(c) ? 'on' : ''}"></i>`).join('')}</span></span><span class="go">${IC.chev}</span></button>`;
+const orb = () => `<svg class="orb" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="60" fill="none" stroke="#ffffff30"/><circle cx="75" cy="75" r="38" fill="none" stroke="#ffffff22"/><circle cx="75" cy="75" r="16" fill="#62D9D2" fill-opacity=".85"/><circle cx="75" cy="15" r="6" fill="#F0B94C"/><circle cx="127" cy="105" r="5" fill="#F28C59"/><circle cx="37" cy="75" r="4" fill="#fff" fill-opacity=".8"/></svg>`;
 
 V_.inicio = () => {
-  const last = G('meta.last'), has = discoveries().length > 0;
-  return `<div class="center"><p class="eyebrow">Meu universo pessoal</p>${universe()}<h1>Minha vida também.</h1><p>Quem sou, o que valorizo e o que ainda gostaria de descobrir.</p>
-    <div class="row center" style="margin-top:18px"><button class="btn primary" data-go="descobrir">Explorar meu universo</button>${has && last ? `<button class="btn" data-go="${esc(last)}">Continuar minhas descobertas</button>` : ''}</div>
-    <p class="small" style="margin-top:14px">“No meu tempo, sem respostas certas ou erradas.”</p></div>
-    ${!txt('perfil.nome') ? `<section>${nameForm()}</section>` : ''}
-    ${isIOS && !standalone() ? `<section class="card gold stack"><h3>Antes de começar, no iPhone</h3><p class="small">Para guardar melhor as respostas, toque em <b>Compartilhar</b> e em <b>Adicionar à Tela de Início</b>, e use sempre o ícone criado. O ícone e o Safari guardam dados separados.${has ? ' Como já há respostas aqui, faça um backup antes e restaure pelo ícone.' : ''}</p>${has ? '<button class="btn" data-go="dados">Fazer backup</button>' : ''}</section>` : ''}
-    <section class="grid">${GROUPS.map(([id, t, ic], i) => tile('grupo/' + id, ic, t, '', ['blue', 'gold', 'teal', 'coral'][i])).join('')}</section>
-    <section><button class="btn" data-go="retrato" style="width:100%">✧ Meu retrato pessoal</button></section>
-    <p class="small center" style="margin-top:22px">${PRIVACY}</p>`;
+  const last = G('meta.last'), started = !!last && discoveries().length > 0, nm = firstName();
+  return `<div class="hello"><h1>Olá${nm ? ', ' + esc(nm) : ''}.</h1><p>Este é um espaço para descobrir mais sobre você, seus interesses, suas escolhas e suas possibilidades. No seu tempo, sem respostas certas ou erradas.</p></div>
+    <div class="hero">${orb()}<h2>Minha vida também.</h2><p>Quem sou, o que desejo e o que valorizo.</p>
+      <button class="btn big" data-go="${started ? esc(last) : 'cat/quem'}">${started ? 'Continuar de onde parei' : 'Começar minhas descobertas'}</button></div>
+    <section><p class="sec-title">O que você pode explorar</p><div class="cats">${CATS6.map(catCard).join('')}</div></section>
+    <section><button class="portrait-card" data-go="retrato"><span><span class="eyebrow" style="color:var(--gold)">Suas descobertas</span><h3>Meu retrato pessoal</h3><p>Conheça suas descobertas e as conexões entre suas respostas.</p></span>${SVG('<circle cx="12" cy="12" r="9" stroke-opacity=".35"/><circle cx="12" cy="12" r="2.5" fill="#62D9D2" stroke="none"/><circle cx="12" cy="4.5" r="1.3" fill="#F0B94C" stroke="none"/><circle cx="18.5" cy="15.5" r="1.3" fill="#F28C59" stroke="none"/><circle cx="6" cy="16" r="1.1" fill="#7FA6FF" stroke="none"/><path d="M12 4.5L18.5 15.5M6 16l6-4" stroke="#F0B94C" stroke-opacity=".6" stroke-width="1"/>').replace('<svg', '<svg style="color:#C3D4F2"')}</button></section>
+    ${!nm ? `<section>${nameForm()}</section>` : ''}
+    ${isIOS && !standalone() ? `<section class="card gold stack"><h3>Dica para o iPhone</h3><p class="small">Para guardar melhor as respostas, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>. Use sempre esse ícone: ele e o Safari guardam as respostas separadamente.${started ? ' Como já há respostas aqui, faça um backup em Ajustes antes e restaure pelo ícone.' : ''}</p></section>` : ''}
+    <p class="small muted center" style="margin-top:26px">Suas respostas ficam só neste aparelho e são salvas automaticamente.</p>`;
 };
-V_.descobrir = () => `<h2>Por onde quero olhar hoje?</h2><p>Qualquer caminho serve. Posso entrar, sair e voltar.</p><section class="grid wide">${GROUPS.map(([id, t, ic, , q], i) => tile('grupo/' + id, ic, t, q, ['blue', 'gold', 'teal', 'coral'][i])).join('')}</section>`;
-V_.grupo = ([id]) => { const g = GROUPS.find(x => x[0] === id) || GROUPS[0]; return `<p class="eyebrow">${g[1]}</p><h2>${g[4]}</h2><section class="grid wide">${g[3].map(modTile).join('')}</section>${g[0] === 'desejo' ? `<section>${closing()}</section>` : ''}`; };
-V_.dim = ([id]) => { const d = DIMS.find(x => x[0] === id) || DIMS[0]; return `<p class="eyebrow">Dimensão do meu universo</p><h2>${d[2]}</h2><section class="grid wide">${d[3].map(modTile).join('')}</section>`; };
+V_.explorar = () => `<div class="act-head"><p class="eyebrow">Explorar</p><h2>Por onde quer começar?</h2><p>Qualquer caminho serve. Você pode entrar, sair e voltar quando quiser.</p></div><section><div class="cats">${CATS6.map(catCard).join('')}</div></section>
+  <section><button class="portrait-card" data-go="retrato"><span><h3>Meu retrato pessoal</h3><p>Veja o que já apareceu nas suas respostas.</p></span><span></span></button></section>`;
+V_.descobrir = V_.explorar;
+V_.cat = ([id]) => { const c = CATS6.find(x => x[0] === id) || CATS6[0], i = CATS6.indexOf(c), nx = CATS6[(i + 1) % CATS6.length];
+  return `<div class="act-head"><p class="eyebrow">${catDone(c)} de ${c[3].length} atividades iniciadas</p><h2>${c[1]}</h2><p>${c[2]}</p></div>
+    <section><div class="modlist">${c[3].map(modTile).join('')}</div></section>
+    <section><button class="btn ghost big" data-go="cat/${nx[0]}">Próxima categoria: ${nx[1]} →</button></section>`; };
+V_.grupo = ([id]) => { const g = GROUPS.find(x => x[0] === id); return V_.cat([g ? catOf(g[3][0])[0] : 'quem']); };
+V_.dim = ([id]) => { const d = DIMS.find(x => x[0] === id); return V_.cat([d ? catOf(d[3][0])[0] : 'quem']); };
 
-V_.dados = () => `<h2>Meus dados</h2><p>${PRIVACY}</p><p style="margin-top:10px">Não há senha: outras pessoas com acesso a este mesmo navegador podem ver as respostas. Nada é sincronizado entre aparelhos.</p>
+V_.dados = () => `<div class="act-head"><p class="eyebrow">Ajustes</p><h2>Seus dados e preferências</h2><p>${PRIVACY}</p></div><p style="margin-top:10px">Não há senha: outras pessoas com acesso a este mesmo navegador podem ver as respostas. Nada é sincronizado entre aparelhos.</p>
   <section>${nameForm()}</section>
   <section class="card stack"><h3>Fazer backup</h3><p class="small">Cria um arquivo com todas as respostas. Ele contém informações pessoais: guarde em um lugar só seu.</p><button class="btn primary" data-act="backup">Criar backup completo</button><div id="bkout" class="row" aria-live="polite"></div></section>
   <section class="card stack"><h3>Restaurar um backup</h3><label for="file">Escolher arquivo de backup</label><input type="file" id="file" accept=".json,application/json"><div id="restore" class="stack" aria-live="polite"></div></section>
@@ -74,8 +84,10 @@ function render(keep) {
     scrollTo(0, y);
     if (sel && sel.act) { const el = [...main.querySelectorAll('[data-act]')].find(e => JSON.stringify({ ...e.dataset }) === JSON.stringify(sel)); el && el.focus({ preventScroll: true }); }
   }
-  $('#back').style.visibility = name === 'inicio' ? 'hidden' : 'visible';
-  const nav = { inicio: 'inicio', retrato: 'retrato', dados: 'dados', apagar: 'dados' }[name] || 'descobrir';
+  $('#back').hidden = name === 'inicio';
+  const where = name === 'inicio' ? '' : name === 'retrato' ? 'Meu retrato' : name === 'dados' || name === 'apagar' ? 'Ajustes' : name === 'explorar' || name === 'descobrir' ? 'Explorar' : name === 'cat' ? (CATS6.find(c => c[0] === rest[0]) || CATS6[0])[1] : MODULES[name] ? catOf(name)[1] : '';
+  $('#where').textContent = where;
+  const nav = { inicio: 'inicio', retrato: 'retrato', dados: 'dados', apagar: 'dados' }[name] || 'explorar';
   document.querySelectorAll('nav button').forEach(b => b.dataset.go === nav ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   if (name === 'dados') showCopies();
   if (name === 'retrato' && rest[0] === 'conexoes') connections().forEach(c => { if (reacted(c.id)) snap(c.id, c); });
@@ -106,11 +118,13 @@ function setPct(k, year, raw) {
 }
 
 document.addEventListener('click', async e => {
+  const st = e.target.closest('[data-star]');
+  if (st) { document.querySelectorAll('.star.sel').forEach(x => x.classList.remove('sel')); st.classList.add('sel'); const box = $('#starinfo'); if (box) box.innerHTML = starInfo(+st.dataset.star); return; }
   const g = e.target.closest('[data-go]');
   if (g) return go(g.dataset.go);
   const b = e.target.closest('[data-act]'); if (!b) return;
   const { act, k, v, n, id, kind } = b.dataset;
-  if (act === 'back') return history.length > 1 ? history.back() : go('inicio');
+  if (act === 'back') { const [n, sub] = route.split('/'); return go(MODULES[n] ? (sub && isNaN(+sub) ? n : 'cat/' + catOf(n)[0]) : n === 'retrato' && sub ? 'retrato' : n === 'apagar' ? 'dados' : 'inicio'); }
   if (act === 'one') { const val = n !== undefined ? +n : v; answer(k, G(k, null) === val ? null : val); return render(true); }
   if (act === 'toggle') { answer(k, !G(k)); return render(true); }
   if (act === 'multi') { let a = G(k, []).slice(); a = a.includes(v) ? a.filter(x => x !== v) : [...a, v];
@@ -162,16 +176,16 @@ document.addEventListener('submit', e => {
   if (kind === 'area') answer('area.' + item.id, true);
   if (kind === 'dif') answer('dif.sel', [...G('dif.sel', []).filter(x => x !== 'nenhuma' && x !== 'ns'), item.id]);
   /* leva à tela onde o novo item aparece */
-  const paged = { int: ['interesses', 3], id: ['partes', 3], en: ['energia', 2], ch: ['escolhas', 1] }[kind];
+  const paged = { int: ['interesses', 1], id: ['partes', 1], en: ['energia', 1], ch: ['escolhas', 1] }[kind];
   if (paged) go(`${paged[0]}/${Math.ceil(ITEMS[kind]().length / paged[1]) - 1}`); else render(true);
 });
-document.addEventListener('keydown', e => { const n = e.target.closest && e.target.closest('g[data-go]'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(n.dataset.go); } });
+document.addEventListener('keydown', e => { if (e.target.closest && e.target.closest('[data-star]') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.target.closest('[data-star]').dispatchEvent(new MouseEvent('click', { bubbles: true })); return; } const n = e.target.closest && e.target.closest('g[data-go]'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(n.dataset.go); } });
 window.addEventListener('popstate', () => { route = location.hash.slice(1) || 'inicio'; if (route.startsWith('nome=')) route = 'inicio'; render(); scrollTo(0, 0); });
 
 function status(s) {
   const el = $('#status'); statusNow = s;
-  el.textContent = { saving: 'Salvando…', ok: 'Salvo automaticamente', fail: 'Não foi possível salvar' }[s] || '';
-  el.className = s === 'fail' ? 'bad' : '';
+  el.textContent = { saving: 'Salvando…', ok: 'Salvo', fail: 'Não foi possível salvar' }[s] || '';
+  el.className = s === 'fail' ? 'bad' : s;
   if (s === 'fail' && info.available) { info.available = false; render(true); }
 }
 (async () => {
@@ -186,3 +200,7 @@ function status(s) {
   render();
   if ('serviceWorker' in navigator && window.isSecureContext && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
+
+/* esconde a barra inferior enquanto o teclado está aberto */
+document.addEventListener('focusin', e => { if (/TEXTAREA|INPUT/.test(e.target.tagName) && !/range|checkbox|file/.test(e.target.type)) document.body.classList.add('typing'); });
+document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!a || !/TEXTAREA|INPUT/.test(a.tagName)) document.body.classList.remove('typing'); }, 80));

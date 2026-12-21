@@ -47,8 +47,9 @@ function orbitMap(center, nodes, aria) {
     ${rings.map(g => `<circle r="${g.r}" fill="none" stroke="#34496b"/>`).join('')}${lines}<circle r="46" fill="#2456DA" stroke="#62D9D2" stroke-width="2"/>
     <text y="7" text-anchor="middle" font-size="${center.length > 6 ? 15 : 22}" fill="#fff" style="font-family:Fraunces,Georgia,serif">${esc(center)}</text>${dots}</svg>`;
 }
-const identityMap = () => orbitMap(myName(), [...withStatus('id', 'rec').map(i => ({ label: i.label, color: COL.teal })), ...withStatus('id', 'exp').map(i => ({ label: i.label, color: COL.gold, dash: true }))], 'Mapa de identidade');
-const valueStars = () => orbitMap('Valores', selValues().map((v, i) => ({ label: v.label, color: [COL.teal, COL.blue, COL.gold, COL.coral][i % 4] })), 'Constelação de valores');
+const identityMap = () => { const r = withStatus('id', 'rec'), e = withStatus('id', 'exp'); if (!r.length && !e.length) return '';
+  return `<div class="card stack">${r.length ? `<div><h4 style="color:var(--teal)">Reconheço em mim</h4><div class="tags" style="margin-top:8px">${r.map(i => `<span class="chip teal">${esc(i.label)}</span>`).join('')}</div></div>` : ''}${e.length ? `<div><h4 style="color:var(--gold)">Gostaria de explorar</h4><div class="tags" style="margin-top:8px">${e.map(i => `<span class="chip gold">${esc(i.label)}</span>`).join('')}</div></div>` : ''}</div>`; };
+const valueStars = () => `<div class="card"><div class="tags">${selValues().map((v, i) => `<span class="chip ${['teal', 'blue', 'gold', 'coral'][i % 4]}">${esc(v.label)}</span>`).join('')}</div></div>`;
 const fullStars = () => orbitMap('Eu', [...selValues().map(v => ({ label: v.label, color: COL.teal })), ...withStatus('int', 'faco', 'gosto', 'curio').map(i => ({ label: i.label, color: COL.gold, dash: true }))], 'Constelação de valores e interesses');
 
 function donut(year) {
@@ -62,11 +63,52 @@ function donut(year) {
 }
 const donuts = () => {
   const used = timeCats().map((c, i) => ({ c, i })).filter(({ c }) => pct(2026, c.id) || pct(2027, c.id));
-  return `<div class="pair">${donut(2026)}${donut(2027)}</div>${used.length ? `<div class="stack small">${used.map(({ c, i }) => `<div class="row between"><span><span class="sw" style="background:${TIME_COLORS[i % 12]}"></span>${esc(c.label)}</span><span>${pct(2026, c.id) === null ? '–' : pct(2026, c.id) + '%'} → ${pct(2027, c.id) === null ? '–' : pct(2027, c.id) + '%'}</span></div>`).join('')}</div>` : ''}`;
+  return `<div class="pair">${donut(2026)}${donut(2027)}</div>${used.length ? `<div class="legend"><div class="row between small muted" style="border:0"><span>Categoria</span><b>2026 → 2027</b></div>${used.map(({ c, i }) => `<div class="row between"><span><span class="sw" style="background:${TIME_COLORS[i % 12]}"></span>${esc(c.label)}</span><b>${pct(2026, c.id) === null ? '–' : pct(2026, c.id) + '%'} → ${pct(2027, c.id) === null ? '–' : pct(2027, c.id) + '%'}</b></div>`).join('')}</div>` : ''}`;
 };
 function vvChart() {
   const items = vvItems().filter(v => G(`vv.${v.id}.imp`, null) !== null || G(`vv.${v.id}.pres`, null) !== null);
   if (!items.length) return '';
   const bar = (v, c, n) => v === null ? `<p class="small muted">${n}: sem resposta</p>` : `<div class="row between small"><span>${n}</span><b>${v}</b></div><div class="bar" role="img" aria-label="${n}: ${v} de 10"><i style="width:${v * 10}%;background:${c}"></i></div>`;
   return `<div class="grid wide">${items.map(v => `<div class="card"><h3>${esc(v.label)}</h3>${bar(G(`vv.${v.id}.imp`, null), COL.teal, 'Importância')}${bar(G(`vv.${v.id}.pres`, null), COL.gold, 'Presença atual')}</div>`).join('')}</div>`;
+}
+
+/* ---------- constelação de descobertas (Meu retrato) ---------- */
+const STAR_T = [['val', 'Valores', '#62D9D2', 'Valor'], ['int', 'Interesses', '#F0B94C', 'Interesse'], ['id', 'Características', '#7FA6FF', 'Característica'], ['des', 'Desejos', '#F28C59', 'Desejo'], ['pos', 'Possibilidades', '#C9A7FF', 'Possibilidade']];
+let STARS = [];
+function starNodes() {
+  const n = [], intSt = Object.fromEntries(INT_OPTS), idSt = Object.fromEntries(PART_OPTS);
+  selValues().forEach(v => n.push({ t: 'val', label: v.label, desc: txt(`val.${v.id}.q1`) || v.desc, tags: v.tags }));
+  withStatus('int', 'faco', 'gosto', 'curio').forEach(i => n.push({ t: 'int', label: i.label, desc: intSt[G('int.' + i.id)], tags: i.tags }));
+  withStatus('id', 'rec', 'exp').forEach(i => n.push({ t: 'id', label: i.label, desc: idSt[G('id.' + i.id)], tags: i.tags }));
+  cardAnswers().filter(c => c.a).forEach(c => n.push({ t: 'des', label: c.title, desc: c.a, tags: themesIn(c.a) }));
+  answers('fut').filter(x => x.a).forEach(x => n.push({ t: 'pos', label: x.q, desc: x.a, tags: themesIn(x.a) }));
+  return n;
+}
+function constellation() {
+  const nodes = starNodes(); STARS = nodes;
+  if (!nodes.length) return '';
+  const W = 340, H = 340, cx = W / 2, cy = H / 2, types = STAR_T.filter(([t]) => nodes.some(x => x.t === t));
+  const span = 2 * Math.PI / types.length;
+  types.forEach(([t], ti) => {
+    const list = nodes.filter(x => x.t === t), a0 = -Math.PI / 2 + ti * span + span * .12, a1 = a0 + span * .76;
+    list.forEach((x, i) => { const k = list.length === 1 ? .5 : i / (list.length - 1), ang = a0 + (a1 - a0) * k, r = 70 + (i % 3) * 30 + (list.length > 9 ? (i % 2) * 8 : 0);
+      x.x = cx + Math.cos(ang) * r; x.y = cy + Math.sin(ang) * r; });
+  });
+  let lines = '', cnt = 0;
+  for (let i = 0; i < nodes.length && cnt < 40; i++) for (let j = i + 1; j < nodes.length && cnt < 40; j++)
+    if (nodes[i].t !== nodes[j].t && nodes[i].tags.some(t => nodes[j].tags.includes(t))) { (nodes[i].links = nodes[i].links || []).push(j); (nodes[j].links = nodes[j].links || []).push(i);
+      lines += `<line x1="${nodes[i].x.toFixed(1)}" y1="${nodes[i].y.toFixed(1)}" x2="${nodes[j].x.toFixed(1)}" y2="${nodes[j].y.toFixed(1)}" stroke="#F0B94C" stroke-opacity=".28" stroke-width="1.2"/>`; cnt++; }
+  const col = t => STAR_T.find(x => x[0] === t)[2];
+  const dots = nodes.map((x, i) => `<g class="star" data-star="${i}" role="button" tabindex="0" aria-label="${esc(STAR_T.find(s => s[0] === x.t)[3] + ': ' + x.label)}"><circle class="hit" cx="${x.x.toFixed(1)}" cy="${x.y.toFixed(1)}" r="17"/><circle class="dot" cx="${x.x.toFixed(1)}" cy="${x.y.toFixed(1)}" r="${x.links ? 8 : 6.5}" fill="${col(x.t)}"/></g>`).join('');
+  return `<div class="const"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Constelação das suas descobertas">
+    <circle cx="${cx}" cy="${cy}" r="140" fill="none" stroke="#ffffff10"/><circle cx="${cx}" cy="${cy}" r="90" fill="none" stroke="#ffffff0c"/>
+    ${lines}<circle cx="${cx}" cy="${cy}" r="34" fill="#2456DA"/><text x="${cx}" y="${cy + 6}" text-anchor="middle" font-size="${myName().length > 7 ? 13 : 18}" fill="#fff" style="font-family:Fraunces,Georgia,serif">${esc(myName())}</text>${dots}</svg>
+    <div class="starinfo" id="starinfo" aria-live="polite"><span class="small muted">Toque em uma estrela para ver o que ela representa.</span></div>
+    <div class="keys">${types.map(([t, l, c]) => `<span><i style="background:${c}"></i>${l} (${nodes.filter(x => x.t === t).length})</span>`).join('')}${cnt ? '<span><i style="background:#F0B94C;border-radius:2px;height:2px;width:14px"></i>Conexões entre respostas</span>' : ''}</div></div>`;
+}
+function starInfo(i) {
+  const x = STARS[i]; if (!x) return '';
+  const typ = STAR_T.find(s => s[0] === x.t)[3];
+  const ln = (x.links || []).map(j => STARS[j].label);
+  return `<p class="small" style="color:${STAR_T.find(s => s[0] === x.t)[2]};font-weight:700">${esc(typ)}</p><b>${esc(x.label)}</b>${x.desc ? `<p class="small" style="margin-top:4px">${esc(clip(String(x.desc), 220))}</p>` : ''}${ln.length ? `<p class="small" style="margin-top:6px">Conecta-se com: ${esc(list(ln.slice(0, 5)))}</p>` : ''}`;
 }
