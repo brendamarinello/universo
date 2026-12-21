@@ -166,7 +166,7 @@ document.addEventListener('submit', e => {
   if (paged) go(`${paged[0]}/${Math.ceil(ITEMS[kind]().length / paged[1]) - 1}`); else render(true);
 });
 document.addEventListener('keydown', e => { const n = e.target.closest && e.target.closest('g[data-go]'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(n.dataset.go); } });
-window.addEventListener('popstate', () => { route = location.hash.slice(1) || 'inicio'; render(); scrollTo(0, 0); });
+window.addEventListener('popstate', () => { route = location.hash.slice(1) || 'inicio'; if (route.startsWith('nome=')) route = 'inicio'; render(); scrollTo(0, 0); });
 
 function status(s) {
   const el = $('#status'); statusNow = s;
@@ -178,6 +178,11 @@ function status(s) {
   Store.listen(status, () => { const a = document.activeElement; if (!a || !/TEXTAREA|INPUT/.test(a.tagName)) render(true); });
   try { info = await Store.load(); } catch (e) { info = { available: false }; }
   route = location.hash.slice(1) || 'inicio';
+  if (route.startsWith('nome=')) {   // o nome vem no link; o trecho após # não é enviado a nenhum servidor
+    let n = ''; try { n = decodeURIComponent(route.slice(5)).trim().slice(0, 14); } catch (e) {}
+    if (n && !txt('perfil.nome')) Store.set('perfil.nome', n, true);
+    route = 'inicio';
+  }
   render();
   if ('serviceWorker' in navigator && window.isSecureContext && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

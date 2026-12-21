@@ -33,7 +33,7 @@ self.addEventListener('activate',e=>{{e.waitUntil(caches.keys().then(k=>Promise.
 self.addEventListener('fetch',e=>{{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
 e.respondWith(fetch(e.request).then(r=>{{if(r.ok){{const k=r.clone();caches.open(C).then(c=>c.put(e.request,k))}}return r}}).catch(()=>caches.match(e.request,{{ignoreSearch:true}}).then(r=>r||caches.match('index.html'))))}});
 """)
-(out/'manifest.webmanifest').write_text('{"name":"Minha vida também","short_name":"Minha vida","lang":"pt-BR","start_url":"./","scope":"./","display":"standalone","background_color":"#101522","theme_color":"#101522","icons":[{"src":"icon-180.png","sizes":"180x180","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}')
+(out/'manifest.webmanifest').write_text('{"name":"Minha vida também","short_name":"Minha vida","lang":"pt-BR","scope":"./","display":"standalone","background_color":"#101522","theme_color":"#101522","icons":[{"src":"icon-180.png","sizes":"180x180","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}')
 (out/'_headers').write_text("/*\n  Referrer-Policy: no-referrer\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n  Cache-Control: no-cache\n")
 for n in (180,512):
     S=1024; im=Image.new('RGB',(S,S),'#101522'); d=ImageDraw.Draw(im)

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BTcDimNHbHn0N3GG83EIyiDaUFFXV26K1ElZ3BF2qdQ=' 'sha256-fFyHYmoqQ0TykUcjLfAwxdHp5qokK/muMgHjywNm4ZQ='; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src 'none'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BTcDimNHbHn0N3GG83EIyiDaUFFXV26K1ElZ3BF2qdQ=' 'sha256-norHFWsXGdYlL45KxPOgUSbcHqPclOYyfBzCMmmmL2I='; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src 'none'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#101522"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Minha vida">
@@ -1421,7 +1421,7 @@ document.addEventListener('submit', e => {
   if (paged) go(`${paged[0]}/${Math.ceil(ITEMS[kind]().length / paged[1]) - 1}`); else render(true);
 });
 document.addEventListener('keydown', e => { const n = e.target.closest && e.target.closest('g[data-go]'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(n.dataset.go); } });
-window.addEventListener('popstate', () => { route = location.hash.slice(1) || 'inicio'; render(); scrollTo(0, 0); });
+window.addEventListener('popstate', () => { route = location.hash.slice(1) || 'inicio'; if (route.startsWith('nome=')) route = 'inicio'; render(); scrollTo(0, 0); });
 
 function status(s) {
   const el = $('#status'); statusNow = s;
@@ -1433,6 +1433,11 @@ function status(s) {
   Store.listen(status, () => { const a = document.activeElement; if (!a || !/TEXTAREA|INPUT/.test(a.tagName)) render(true); });
   try { info = await Store.load(); } catch (e) { info = { available: false }; }
   route = location.hash.slice(1) || 'inicio';
+  if (route.startsWith('nome=')) {   // o nome vem no link; o trecho após # não é enviado a nenhum servidor
+    let n = ''; try { n = decodeURIComponent(route.slice(5)).trim().slice(0, 14); } catch (e) {}
+    if (n && !txt('perfil.nome')) Store.set('perfil.nome', n, true);
+    route = 'inicio';
+  }
   render();
   if ('serviceWorker' in navigator && window.isSecureContext && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
